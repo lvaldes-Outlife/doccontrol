@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DocControl — Outlife</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f0f11;--surface:#18181c;--surface2:#222228;--border:#2e2e38;--border2:#3d3d4a;--text:#f0eff5;--text2:#9998aa;--text3:#5e5d72;--accent:#c8f060;--accent-dim:#8aad2a;--accent-bg:#1e2710;--danger:#ff6b6b;--danger-bg:#1f1212;--warn:#ffb84d;--warn-bg:#1f1708;--info:#7eb8ff;--info-bg:#101828;--radius:10px;--radius-sm:6px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh;line-height:1.6}
+.app{display:flex;min-height:100vh}
+.sidebar{width:240px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.main{flex:1;padding:2.5rem 2rem;max-width:980px}
+.logo{padding:1.5rem 1.25rem 1rem;border-bottom:1px solid var(--border)}
+.logo-name{font-family:'Fraunces',serif;font-size:20px;font-weight:600;color:var(--accent);letter-spacing:-.5px}
+.logo-org{font-size:12px;color:var(--text2);margin-top:1px}
+.logo-sub{font-size:10px;color:var(--text3);margin-top:2px;font-family:'DM Mono',monospace}
+.nav{padding:1rem 0;flex:1}
+.nav-section{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.06em;padding:8px 1.25rem 4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 1.25rem;font-size:13px;color:var(--text2);cursor:pointer;border:none;background:none;width:100%;text-align:left;transition:color .15s,background .15s}
+.nav-item:hover{color:var(--text);background:var(--surface2)}
+.nav-item.active{color:var(--accent);background:var(--accent-bg)}
+.nav-icon{font-size:14px;width:18px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--danger);color:#fff;font-size:10px;font-family:'DM Mono',monospace;padding:1px 6px;border-radius:99px}
+.sidebar-footer{padding:1rem 1.25rem;border-top:1px solid var(--border);font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;line-height:1.8}
+.sync-bar{padding:8px 1.25rem;background:var(--accent-bg);border-top:1px solid var(--accent-dim);font-size:11px;color:var(--accent);font-family:'DM Mono',monospace;display:flex;align-items:center;gap:6px}
+.sync-bar.error{background:var(--danger-bg);border-color:#7a1f1f;color:var(--danger)}
+.sync-bar.syncing{background:var(--info-bg);border-color:#1c3d6e;color:var(--info)}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.page-title{font-family:'Fraunces',serif;font-size:28px;font-weight:300;color:var(--text);letter-spacing:-.5px}
+.page-sub{font-size:13px;color:var(--text3);margin-top:4px}
+.page-header{margin-bottom:2rem}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem}
+.stat-label{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.stat-val{font-size:28px;font-weight:300;font-family:'Fraunces',serif;color:var(--text)}
+.stat-val.danger{color:var(--danger)}.stat-val.warn{color:var(--warn)}.stat-val.ok{color:var(--accent)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;font-size:13px;font-family:'DM Sans',sans-serif;font-weight:400;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--surface2);color:var(--text);cursor:pointer;transition:all .15s}
+.btn:hover{border-color:var(--text3);background:#2a2a34}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-accent{background:var(--accent);color:#0f1a00;border-color:var(--accent);font-weight:500}
+.btn-accent:hover{background:#b5d955;border-color:#b5d955}
+.btn-danger{border-color:var(--danger);color:var(--danger);background:var(--danger-bg)}
+.btn-danger:hover{background:#2a1515}
+.btn-sm{padding:5px 10px;font-size:12px}
+input,select,textarea{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:9px 12px;width:100%;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent-dim)}
+select option{background:var(--surface2)}
+textarea{resize:vertical;min-height:80px}
+label{display:block;font-size:11px;color:var(--text3);margin-bottom:5px;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.04em}
+.form-row{margin-bottom:14px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pill{display:inline-block;font-size:11px;padding:2px 10px;border-radius:99px;font-family:'DM Mono',monospace;border:1px solid}
+.pill-ok{background:var(--accent-bg);color:var(--accent);border-color:var(--accent-dim)}
+.pill-warn{background:var(--warn-bg);color:var(--warn);border-color:#7a5200}
+.pill-miss{background:var(--danger-bg);color:var(--danger);border-color:#7a1f1f}
+.pill-neutral{background:var(--surface2);color:var(--text2);border-color:var(--border2);font-size:10px}
+.park-section{margin-bottom:1.5rem}
+.park-section-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;margin-bottom:8px}
+.park-section-header:hover{border-color:var(--border2)}
+.park-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
+.staff-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.staff-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;cursor:pointer;transition:border-color .15s,transform .1s}
+.staff-card:hover{border-color:var(--border2);transform:translateY(-1px)}
+.staff-card.selected{border-color:var(--accent-dim);background:#15200a}
+.staff-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;margin-bottom:8px;font-family:'Fraunces',serif}
+.staff-name{font-size:13px;font-weight:500;color:var(--text);margin-bottom:1px}
+.staff-role{font-size:11px;color:var(--text3);margin-bottom:8px}
+.progress-bar{height:3px;background:var(--border);border-radius:99px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;border-radius:99px;transition:width .4s}
+.detail-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;margin-top:1.5rem}
+.detail-header{display:flex;align-items:center;gap:14px;margin-bottom:1.5rem;padding-bottom:1.25rem;border-bottom:1px solid var(--border)}
+.detail-name{font-family:'Fraunces',serif;font-size:22px;font-weight:300}
+.detail-meta{font-size:12px;color:var(--text3);margin-top:3px}
+.doc-row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);margin-bottom:6px;border:1px solid transparent;transition:border-color .15s}
+.doc-row:hover{border-color:var(--border)}
+.doc-row.missing{border-color:#3a1a1a;background:var(--danger-bg)}
+.doc-icon{font-size:16px;flex-shrink:0;width:24px;text-align:center}
+.doc-info{flex:1;min-width:0}
+.doc-name{font-size:13px;font-weight:500;color:var(--text)}
+.doc-date{font-size:11px;color:var(--text3);margin-top:1px;font-family:'DM Mono',monospace}
+.doc-actions{display:flex;gap:6px;flex-shrink:0}
+.doctype-row{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface2);border-radius:var(--radius-sm);margin-bottom:6px}
+.alert-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--radius-sm);margin-bottom:8px;border:1px solid;cursor:pointer}
+.alert-miss{background:var(--danger-bg);border-color:#3a1a1a}
+.alert-warn{background:var(--warn-bg);border-color:#3a2800}
+.park-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:10px;display:flex;align-items:center;gap:14px}
+.park-card:hover{border-color:var(--border2)}
+.park-big-emoji{font-size:28px;flex-shrink:0}
+.park-card-info{flex:1}
+.park-card-name{font-size:15px;font-weight:500;color:var(--text)}
+.park-card-sub{font-size:12px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:2px}
+.park-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(2px)}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:1.75rem;width:min(500px,95vw);max-height:85vh;overflow-y:auto}
+.modal-title{font-family:'Fraunces',serif;font-size:20px;font-weight:300;margin-bottom:1.25rem;color:var(--text)}
+.modal-actions-row{display:flex;gap:8px;justify-content:flex-end;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--border)}
+.tab-row{display:flex;gap:2px;margin-bottom:1.25rem;background:var(--surface2);border-radius:var(--radius-sm);padding:4px}
+.tab{flex:1;text-align:center;padding:7px 12px;font-size:12px;font-family:'DM Mono',monospace;border-radius:var(--radius-sm);cursor:pointer;border:none;background:none;color:var(--text3);transition:all .15s}
+.tab.on{background:var(--surface);color:var(--accent);border:1px solid var(--border)}
+.section-label{font-size:10px;font-family:'DM Mono',monospace;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin:1.25rem 0 8px}
+.empty{text-align:center;padding:2.5rem;color:var(--text3);font-size:13px}
+.empty-icon{font-size:32px;margin-bottom:10px}
+.divider{height:1px;background:var(--border);margin:1.25rem 0}
+.toggle-wrap{display:flex;align-items:center;gap:10px}
+.toggle{position:relative;display:inline-block;width:36px;height:20px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--surface2);border:1px solid var(--border2);border-radius:99px;cursor:pointer;transition:.2s}
+.toggle-slider:before{content:'';position:absolute;height:14px;width:14px;left:2px;top:2px;background:var(--text3);border-radius:50%;transition:.2s}
+.toggle input:checked+.toggle-slider{background:var(--accent-bg);border-color:var(--accent-dim)}
+.toggle input:checked+.toggle-slider:before{background:var(--accent);transform:translateX(16px)}
+.info-box{padding:1rem;background:var(--accent-bg);border:1px solid var(--accent-dim);border-radius:var(--radius-sm);font-size:12px;color:var(--accent);margin-bottom:1rem}
+.color-swatch{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:border-color .15s;flex-shrink:0}
+.color-swatch.selected{border-color:var(--text)}
+.color-picker-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+/* Loading screen */
+#loadingScreen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:1rem}
+.spinner{width:32px;height:32px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+@media(max-width:700px){.sidebar{display:none}.main{padding:1.25rem}.stats-row{grid-template-columns:1fr 1fr}.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loadingScreen">
+  <div style="font-family:'Fraunces',serif;font-size:24px;color:var(--accent)">DocControl</div>
+  <div class="spinner"></div>
+  <div style="font-size:12px;color:var(--text3);font-family:'DM Mono',monospace" id="loadingMsg">Conectando con Google Sheets...</div>
+</div>
+
+<div class="app hidden" id="appShell">
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-name">DocControl</div>
+    <div class="logo-org">Outlife</div>
+    <div class="logo-sub">gestión documental</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">General</div>
+    <button class="nav-item active" onclick="showPage('dashboard',this)"><span class="nav-icon">◈</span>Dashboard</button>
+    <button class="nav-item" onclick="showPage('alertas',this)"><span class="nav-icon">◬</span>Alertas<span class="nav-badge hidden" id="alertBadge">0</span></button>
+    <div class="nav-section">Gestión</div>
+    <button class="nav-item" onclick="showPage('personal',this)"><span class="nav-icon">◉</span>Personal</button>
+    <button class="nav-item" onclick="showPage('parques',this)"><span class="nav-icon">◫</span>Parques</button>
+    <button class="nav-item" onclick="showPage('documentos',this)"><span class="nav-icon">◌</span>Tipos de Docs</button>
+  </nav>
+  <div id="syncBar" class="sync-bar"><span class="sync-dot"></span><span id="syncMsg">Sincronizado</span></div>
+  <div class="sidebar-footer" id="sidebarStats">cargando...</div>
+</aside>
+
+<main class="main">
+  <div id="page-dashboard">
+    <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div><div class="page-title">Dashboard</div><div class="page-sub">Estado documental — Outlife</div></div>
+      <button class="btn btn-sm" onclick="loadFromSheets(true)">↻ Sincronizar</button>
+    </div>
+    <div class="stats-row" id="statsRow"></div>
+    <div class="section-label">Alertas urgentes</div>
+    <div id="dashAlerts"></div>
+    <div class="section-label">Parques</div>
+    <div id="dashParks"></div>
+  </div>
+
+  <div id="page-personal" class="hidden">
+    <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div><div class="page-title">Personal</div><div class="page-sub">Trabajadores por parque</div></div>
+      <button class="btn btn-accent" onclick="openModal('addStaff')">+ Agregar trabajador</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap">
+      <input type="text" id="searchPersonal" placeholder="Buscar nombre o cargo..." style="max-width:260px" oninput="renderPersonal()">
+      <select id="filterPark" style="max-width:220px" onchange="renderPersonal()"><option value="">Todos los parques</option></select>
+    </div>
+    <div id="staffByPark"></div>
+    <div id="staffDetail"></div>
+  </div>
+
+  <div id="page-alertas" class="hidden">
+    <div class="page-header"><div class="page-title">Alertas</div><div class="page-sub">Documentos vencidos, faltantes o por vencer</div></div>
+    <div class="tab-row" style="max-width:360px">
+      <button class="tab on" onclick="switchAlertTab('miss',this)">Vencidos / Faltantes</button>
+      <button class="tab" onclick="switchAlertTab('warn',this)">Por vencer</button>
+    </div>
+    <div id="alertList"></div>
+  </div>
+
+  <div id="page-parques" class="hidden">
+    <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div><div class="page-title">Parques</div><div class="page-sub">Locales de Outlife</div></div>
+      <button class="btn btn-accent" onclick="openModal('addPark')">+ Nuevo parque</button>
+    </div>
+    <div id="parkList"></div>
+  </div>
+
+  <div id="page-documentos" class="hidden">
+    <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div><div class="page-title">Tipos de Documentos</div><div class="page-sub">Lista maestra de documentos requeridos</div></div>
+      <button class="btn btn-accent" onclick="openModal('addDocType')">+ Nuevo tipo</button>
+    </div>
+    <div class="info-box">★ Los marcados como <strong>Obligatorio</strong> aparecen automáticamente como faltantes al ingresar un trabajador nuevo.</div>
+    <div id="docTypeList"></div>
+  </div>
+</main>
+</div>
+
+<div id="modalContainer"></div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxB8LnpJzxJbRaBbU4sZ7cCBpR-2yaOdJLscU3Cd7yQtlIl-nn-Bo1li-GU7xSlD5hw/exec';
+
+// ── STATE ─────────────────────────────────────────────────
+let parks = [];
+let docTypes = [];
+let staff = [];
+let selectedStaffId = null;
+let currentAlertTab = 'miss';
+let isSaving = false;
+
+const PARK_COLORS = ['#c8f060','#7eb8ff','#ffb84d','#ff6b6b','#c47ee8','#7ec8e8','#e8c47e','#7ee8a2','#e87e7e','#a8e8a0'];
+const AVATARS = [{bg:'#1a2f1a',fg:'#7dcf6e'},{bg:'#1a1a2f',fg:'#7e8fe8'},{bg:'#2f1a1a',fg:'#e87e7e'},{bg:'#2f271a',fg:'#e8c47e'},{bg:'#1a2a2f',fg:'#7ec8e8'},{bg:'#271a2f',fg:'#c47ee8'}];
+const ICONS = ['📋','🪪','🔢','🏦','🏥','🎓','🩺','✅','📄','📝','🚗','💊','🔒','📊','🗂','🏅','📸','🖊','🔑','📎'];
+const PARK_EMOJIS = ['🏔','🌲','⛰','🌊','🏕','🌴','🎯','🏟','🏗','⚡','🌿','🏞','🎪','🌺','🗻'];
+
+// ── GOOGLE SHEETS SYNC ────────────────────────────────────
+
+// Serialize to sheet rows
+function serializeToSheets() {
+  const parksRows = [['id','name','emoji','color','city']];
+  parks.forEach(p => parksRows.push([p.id, p.name, p.emoji||'', p.color||'', p.city||'']));
+
+  const dtRows = [['id','name','icon','required','hasExpiry']];
+  docTypes.forEach(t => dtRows.push([t.id, t.name, t.icon||'', t.required?1:0, t.hasExpiry?1:0]));
+
+  const staffRows = [['id','name','role','parkId','email','phone']];
+  staff.forEach(s => staffRows.push([s.id, s.name, s.role, s.parkId||'', s.email||'', s.phone||'']));
+
+  const docRows = [['id','staffId','typeId','date','exp','notes']];
+  staff.forEach(s => s.docs.forEach(d => docRows.push([d.id, s.id, d.typeId, d.date||'', d.exp||'', d.notes||''])));
+
+  return { parks: parksRows, docTypes: dtRows, staff: staffRows, docs: docRows };
+}
+
+// Deserialize from sheet rows
+function deserializeFromSheets(raw) {
+  function rowsToObjects(rows) {
+    if (!rows || rows.length < 2) return [];
+    const headers = rows[0].map(h => String(h).trim());
+    return rows.slice(1).filter(r => r.some(c => c !== '' && c !== null && c !== undefined)).map(r => {
+      const obj = {};
+      headers.forEach((h, i) => obj[h] = r[i] ?? '');
+      return obj;
+    });
+  }
+
+  const rawParks = rowsToObjects(raw.parks);
+  const rawDocTypes = rowsToObjects(raw.docTypes);
+  const rawStaff = rowsToObjects(raw.staff);
+  const rawDocs = rowsToObjects(raw.docs);
+
+  parks = rawParks.map(p => ({ id: Number(p.id), name: String(p.name), emoji: String(p.emoji||'🏔'), color: String(p.color||'#c8f060'), city: String(p.city||'') }));
+  docTypes = rawDocTypes.map(t => ({ id: Number(t.id), name: String(t.name), icon: String(t.icon||'📄'), required: Number(t.required)===1, hasExpiry: Number(t.hasExpiry)===1 }));
+
+  const docsMap = {};
+  rawDocs.forEach(d => {
+    const sid = Number(d.staffId);
+    if (!docsMap[sid]) docsMap[sid] = [];
+    docsMap[sid].push({ id: Number(d.id), typeId: Number(d.typeId), date: String(d.date||''), exp: d.exp && String(d.exp).trim() ? String(d.exp) : null, notes: String(d.notes||'') });
+  });
+
+  staff = rawStaff.map(s => ({ id: Number(s.id), name: String(s.name), role: String(s.role), parkId: s.parkId ? Number(s.parkId) : null, email: String(s.email||''), phone: String(s.phone||''), docs: docsMap[Number(s.id)] || [] }));
+
+  // Seed defaults if empty
+  if (!parks.length) {
+    parks = [{id:1,name:'Parque Arauco',emoji:'🏔',color:'#c8f060',city:'Santiago'},{id:2,name:'Plaza Vespucio',emoji:'🌲',color:'#7eb8ff',city:'La Florida'}];
+  }
+  if (!docTypes.length) {
+    docTypes = [
+      {id:1,name:'Contrato de trabajo',icon:'📋',required:true,hasExpiry:true},
+      {id:2,name:'Cédula de identidad',icon:'🪪',required:true,hasExpiry:true},
+      {id:3,name:'RUT',icon:'🔢',required:true,hasExpiry:false},
+      {id:4,name:'AFP',icon:'🏦',required:true,hasExpiry:false},
+      {id:5,name:'Salud (Isapre/Fonasa)',icon:'🏥',required:true,hasExpiry:false},
+      {id:6,name:'Examen preocupacional',icon:'🩺',required:true,hasExpiry:true},
+      {id:7,name:'Certificado de antecedentes',icon:'✅',required:true,hasExpiry:true},
+    ];
+  }
+}
+
+async function loadFromSheets(showFeedback) {
+  setSyncStatus('syncing', 'Sincronizando...');
+  try {
+    const url = SCRIPT_URL + '?action=read&t=' + Date.now();
+    const res = await fetch(url);
+    const raw = await res.json();
+    if (raw.error) throw new Error(raw.error);
+    deserializeFromSheets(raw);
+    setSyncStatus('ok', 'Sincronizado');
+    if (showFeedback) toast('✓ Datos actualizados desde Google Sheets');
+    renderAll();
+  } catch (err) {
+    setSyncStatus('error', 'Error de conexión');
+    if (showFeedback) toast('⚠ No se pudo conectar. Usando datos locales.', true);
+    // fallback to localStorage
+    const local = localStorage.getItem('outlife_backup');
+    if (local && !parks.length) {
+      try { const d = JSON.parse(local); parks=d.parks||[]; docTypes=d.docTypes||[]; staff=d.staff||[]; renderAll(); } catch(e){}
+    }
+  }
+}
+
+async function saveToSheets() {
+  if (isSaving) return;
+  isSaving = true;
+  setSyncStatus('syncing', 'Guardando...');
+  // backup locally
+  localStorage.setItem('outlife_backup', JSON.stringify({parks, docTypes, staff}));
+  try {
+    const payload = serializeToSheets();
+    const url = SCRIPT_URL + '?action=write&data=' + encodeURIComponent(JSON.stringify(payload));
+    const res = await fetch(url);
+    const result = await res.json();
+    if (result.error) throw new Error(result.error);
+    setSyncStatus('ok', 'Guardado ✓');
+    setTimeout(() => setSyncStatus('ok', 'Sincronizado'), 2000);
+  } catch (err) {
+    setSyncStatus('error', 'Error al guardar');
+    toast('⚠ Error al guardar en Sheets. Los datos están respaldados localmente.', true);
+  } finally {
+    isSaving = false;
+  }
+}
+
+function setSyncStatus(type, msg) {
+  const bar = document.getElementById('syncBar');
+  const msgEl = document.getElementById('syncMsg');
+  bar.className = 'sync-bar' + (type === 'error' ? ' error' : type === 'syncing' ? ' syncing' : '');
+  msgEl.textContent = msg;
+}
+
+function toast(msg, isErr) {
+  const t = document.createElement('div');
+  t.style.cssText = `position:fixed;bottom:1.5rem;right:1.5rem;background:${isErr?'var(--danger-bg)':'var(--accent-bg)'};color:${isErr?'var(--danger)':'var(--accent)'};border:1px solid ${isErr?'#7a1f1f':'var(--accent-dim)'};padding:10px 16px;border-radius:8px;font-size:13px;font-family:'DM Mono',monospace;z-index:9999;max-width:320px`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+// ── HELPERS ───────────────────────────────────────────────
+function nextId(arr) { return arr.length ? Math.max(...arr.map(x => x.id)) + 1 : 1; }
+function getPark(id) { return parks.find(p => p.id === id); }
+function getDocType(id) { return docTypes.find(t => t.id === id); }
+function initials(n) { return n.split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase(); }
+function fmtDate(d) { return d ? new Date(d).toLocaleDateString('es-CL') : '—'; }
+function avStyle(idx) { return AVATARS[idx % AVATARS.length]; }
+
+function getDocStatus(doc) {
+  if (!doc.exp) return 'ok';
+  const diff = (new Date(doc.exp) - new Date()) / 86400000;
+  if (diff < 0) return 'miss';
+  if (diff < 60) return 'warn';
+  return 'ok';
+}
+function getMissing(s) { return docTypes.filter(t => t.required && !s.docs.find(d => d.typeId === t.id)); }
+function getCompletion(s) {
+  const req = docTypes.filter(t => t.required);
+  if (!req.length) return 100;
+  return Math.round(req.filter(t => s.docs.find(d => d.typeId === t.id)).length / req.length * 100);
+}
+function pColor(pct) { return pct === 100 ? 'var(--accent)' : pct >= 60 ? 'var(--warn)' : 'var(--danger)'; }
+function statusPill(st) { return ({ok:'<span class="pill pill-ok">Al día</span>',warn:'<span class="pill pill-warn">Por vencer</span>',miss:'<span class="pill pill-miss">Vencido</span>'})[st]||''; }
+function daysUntil(exp) { return exp ? Math.ceil((new Date(exp) - new Date()) / 86400000) : null; }
+
+function renderAll() {
+  const page = document.querySelector('[id^="page-"]:not(.hidden)');
+  if (!page) return;
+  const name = page.id.replace('page-', '');
+  if (name === 'dashboard') renderDashboard();
+  else if (name === 'personal') { populateParkFilter(); renderPersonal(); }
+  else if (name === 'alertas') renderAlerts();
+  else if (name === 'parques') renderParks();
+  else if (name === 'documentos') renderDocTypes();
+  updateSidebarStats();
+}
+
+function updateSidebarStats() {
+  const totalDocs = staff.reduce((a, s) => a + s.docs.length, 0);
+  document.getElementById('sidebarStats').innerHTML = `${parks.length} parques<br>${staff.length} trabajadores<br>${totalDocs} documentos`;
+}
+
+// ── PAGES ─────────────────────────────────────────────────
+function showPage(page, btn) {
+  document.querySelectorAll('[id^="page-"]').forEach(el => el.classList.add('hidden'));
+  document.getElementById('page-' + page).classList.remove('hidden');
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'personal') { populateParkFilter(); renderPersonal(); }
+  if (page === 'alertas') renderAlerts();
+  if (page === 'parques') renderParks();
+  if (page === 'documentos') renderDocTypes();
+}
+
+function populateParkFilter() {
+  const sel = document.getElementById('filterPark'); if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Todos los parques</option>' + parks.map(p => `<option value="${p.id}"${p.id == cur ? ' selected' : ''}>${p.emoji} ${p.name}</option>`).join('');
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────
+function renderDashboard() {
+  const totalDocs = staff.reduce((a, s) => a + s.docs.length, 0);
+  const missCount = staff.reduce((a, s) => a + s.docs.filter(d => getDocStatus(d) === 'miss').length + getMissing(s).length, 0);
+  const warnCount = staff.reduce((a, s) => a + s.docs.filter(d => getDocStatus(d) === 'warn').length, 0);
+  const complete = staff.filter(s => getCompletion(s) === 100).length;
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat"><div class="stat-label">Parques</div><div class="stat-val">${parks.length}</div></div>
+    <div class="stat"><div class="stat-label">Personal</div><div class="stat-val">${staff.length}</div></div>
+    <div class="stat"><div class="stat-label">Alertas</div><div class="stat-val ${missCount + warnCount > 0 ? 'danger' : ''}">${missCount + warnCount}</div></div>
+    <div class="stat"><div class="stat-label">Completos</div><div class="stat-val ok">${complete}</div></div>`;
+
+  let alerts = [];
+  staff.forEach(s => {
+    const park = getPark(s.parkId);
+    getMissing(s).forEach(t => alerts.push({ type: 'miss', txt: `${s.name} — falta ${t.name}`, sub: park?.name || '', staffId: s.id }));
+    s.docs.forEach(d => { const st = getDocStatus(d); if (st !== 'ok') { const t = getDocType(d.typeId); alerts.push({ type: st, txt: `${s.name} — ${t?.name || 'Doc'} ${st === 'miss' ? 'vencido' : 'por vencer'}`, sub: park?.name || '', staffId: s.id }); } });
+  });
+
+  document.getElementById('dashAlerts').innerHTML = alerts.length
+    ? alerts.slice(0, 5).map(a => `<div class="alert-row alert-${a.type === 'miss' ? 'miss' : 'warn'}" onclick="goToStaff(${a.staffId})" style="margin-bottom:6px"><span>${a.type === 'miss' ? '⚠' : '⏰'}</span><div style="flex:1"><div style="font-size:13px">${a.txt}</div><div style="font-size:11px;color:var(--text3)">${a.sub}</div></div><span style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace">Ver →</span></div>`).join('') + (alerts.length > 5 ? `<div style="font-size:12px;color:var(--text3);margin-top:4px">+${alerts.length - 5} más en Alertas</div>` : '')
+    : '<div style="color:var(--text3);font-size:13px;padding:.5rem 0">✓ Sin alertas pendientes</div>';
+
+  document.getElementById('dashParks').innerHTML = parks.map(p => {
+    const ps = staff.filter(s => s.parkId === p.id);
+    const pa = ps.reduce((a, s) => a + getMissing(s).length + s.docs.filter(d => getDocStatus(d) !== 'ok').length, 0);
+    const comp = ps.length ? Math.round(ps.filter(s => getCompletion(s) === 100).length / ps.length * 100) : 100;
+    return `<div class="park-card" style="cursor:pointer" onclick="goToPark(${p.id})"><div class="park-big-emoji">${p.emoji}</div><div class="park-card-info"><div class="park-card-name">${p.name}</div><div class="park-card-sub">${p.city || 'Sin ciudad'} · ${ps.length} trabajador${ps.length !== 1 ? 'es' : ''}</div><div class="progress-bar" style="margin-top:6px;height:4px"><div class="progress-fill" style="width:${comp}%;background:${pColor(comp)}"></div></div></div><div class="park-dot" style="background:${p.color || '#888'}"></div>${pa > 0 ? `<span class="pill pill-miss">${pa} alerta${pa > 1 ? 's' : ''}</span>` : '<span class="pill pill-ok">OK</span>'}<span style="color:var(--text3);font-size:18px">›</span></div>`;
+  }).join('');
+
+  const cnt = alerts.length;
+  document.getElementById('alertBadge').textContent = cnt;
+  document.getElementById('alertBadge').classList.toggle('hidden', cnt === 0);
+  updateSidebarStats();
+}
+
+function goToStaff(id) {
+  selectedStaffId = id;
+  showPage('personal', document.querySelectorAll('.nav-item')[2]);
+  setTimeout(() => { const el = document.getElementById('sc-' + id); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); selectStaff(id); } }, 100);
+}
+function goToPark(id) {
+  document.getElementById('filterPark').value = id;
+  showPage('personal', document.querySelectorAll('.nav-item')[2]);
+}
+
+// ── PERSONAL ──────────────────────────────────────────────
+const collapsedParks = new Set();
+
+function renderPersonal() {
+  populateParkFilter();
+  const q = document.getElementById('searchPersonal').value.toLowerCase();
+  const pid = parseInt(document.getElementById('filterPark').value) || null;
+  const filtered = staff.filter(s => (!pid || s.parkId === pid) && (!q || s.name.toLowerCase().includes(q) || s.role.toLowerCase().includes(q)));
+  const grouped = {};
+  filtered.forEach(s => { const k = s.parkId || 0; if (!grouped[k]) grouped[k] = []; grouped[k].push(s); });
+  const container = document.getElementById('staffByPark');
+  if (!filtered.length) { container.innerHTML = '<div class="empty"><div class="empty-icon">◉</div>Sin resultados</div>'; return; }
+  container.innerHTML = Object.entries(grouped).map(([pid2, members]) => {
+    const park = getPark(parseInt(pid2));
+    const alerts = members.reduce((a, s) => a + getMissing(s).length + s.docs.filter(d => getDocStatus(d) !== 'ok').length, 0);
+    const collapsed = collapsedParks.has(parseInt(pid2));
+    return `<div class="park-section">
+      <div class="park-section-header" onclick="toggleParkSection(${pid2})">
+        <div class="park-title"><span style="font-size:20px">${park?.emoji || '🏢'}</span><span>${park?.name || 'Sin parque'}</span><span class="pill pill-neutral">${members.length} personas</span>${alerts > 0 ? `<span class="pill pill-miss">${alerts} alerta${alerts > 1 ? 's' : ''}</span>` : ''}</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn btn-sm btn-accent" onclick="event.stopPropagation();openModal('addStaff',${pid2})">+ Agregar</button>
+          <span id="chev-${pid2}" style="color:var(--text3);font-size:16px">${collapsed ? '›' : '▾'}</span>
+        </div>
+      </div>
+      <div id="pb-${pid2}" ${collapsed ? 'style="display:none"' : ''}>
+        <div class="staff-grid">${members.map(s => {
+          const idx = staff.indexOf(s); const a = avStyle(idx); const pct = getCompletion(s);
+          const miss = getMissing(s).length; const warn = s.docs.filter(d => getDocStatus(d) === 'warn').length; const exp = s.docs.filter(d => getDocStatus(d) === 'miss').length;
+          return `<div class="staff-card${selectedStaffId === s.id ? ' selected' : ''}" id="sc-${s.id}" onclick="selectStaff(${s.id})"><div class="staff-avatar" style="background:${a.bg};color:${a.fg}">${initials(s.name)}</div><div class="staff-name">${s.name}</div><div class="staff-role">${s.role}</div><div style="display:flex;gap:4px;flex-wrap:wrap">${miss > 0 ? `<span class="pill pill-miss">${miss} faltante${miss > 1 ? 's' : ''}</span>` : ''}${exp > 0 ? `<span class="pill pill-miss">${exp} vencido${exp > 1 ? 's' : ''}</span>` : ''}${warn > 0 ? `<span class="pill pill-warn">${warn} x vencer</span>` : ''}${miss === 0 && exp === 0 && warn === 0 ? '<span class="pill pill-ok">Completo</span>' : ''}</div><div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${pColor(pct)}"></div></div></div>`;
+        }).join('')}</div>
+      </div>
+    </div>`;
+  }).join('');
+  if (selectedStaffId) renderDetail();
+  else document.getElementById('staffDetail').innerHTML = '';
+}
+
+function toggleParkSection(pid) {
+  const pid2 = parseInt(pid); const body = document.getElementById('pb-' + pid2); const ch = document.getElementById('chev-' + pid2);
+  if (!body) return;
+  if (collapsedParks.has(pid2)) { collapsedParks.delete(pid2); body.style.display = ''; if (ch) ch.textContent = '▾'; }
+  else { collapsedParks.add(pid2); body.style.display = 'none'; if (ch) ch.textContent = '›'; }
+}
+
+function selectStaff(id) {
+  selectedStaffId = id; renderPersonal();
+  setTimeout(() => { const el = document.getElementById('staffDetail'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 80);
+}
+
+function renderDetail() {
+  const s = staff.find(x => x.id === selectedStaffId);
+  if (!s) { document.getElementById('staffDetail').innerHTML = ''; return; }
+  const idx = staff.indexOf(s); const a = avStyle(idx); const park = getPark(s.parkId);
+  const missing = getMissing(s); const pct = getCompletion(s);
+  document.getElementById('staffDetail').innerHTML = `
+    <div class="detail-panel">
+      <div class="detail-header">
+        <div class="staff-avatar" style="background:${a.bg};color:${a.fg};width:50px;height:50px;font-size:18px;margin:0">${initials(s.name)}</div>
+        <div><div class="detail-name">${s.name}</div><div class="detail-meta">${s.role}${park ? ' · ' + park.emoji + ' ' + park.name : ''}${s.email ? ' · ' + s.email : ''}</div></div>
+        <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-sm" onclick="openModal('editStaff',${s.id})">Editar</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteStaff(${s.id})">Eliminar</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:1.25rem">
+        <div class="progress-bar" style="flex:1;height:6px"><div class="progress-fill" style="width:${pct}%;background:${pColor(pct)}"></div></div>
+        <span style="font-size:12px;font-family:'DM Mono',monospace;color:var(--text3)">${pct}% documentado</span>
+      </div>
+      ${missing.length ? `<div class="section-label" style="color:var(--danger)">⚠ Documentos faltantes (${missing.length})</div>${missing.map(t => `<div class="doc-row missing"><span class="doc-icon">${t.icon}</span><div class="doc-info"><div class="doc-name">${t.name}</div><div class="doc-date">Obligatorio · No registrado</div></div><span class="pill pill-miss">Faltante</span><button class="btn btn-sm btn-accent" onclick="openModal('addDoc',${s.id},${t.id})">Subir</button></div>`).join('')}<div class="divider"></div>` : ''}
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div class="section-label" style="margin:0">Documentos registrados (${s.docs.length})</div>
+        <button class="btn btn-sm btn-accent" onclick="openModal('addDoc',${s.id},null)">+ Agregar</button>
+      </div>
+      <div style="margin-top:10px">${s.docs.length ? s.docs.map(d => {
+        const t = getDocType(d.typeId); const st = getDocStatus(d); const days = daysUntil(d.exp);
+        return `<div class="doc-row"><span class="doc-icon">${t?.icon || '📄'}</span><div class="doc-info"><div class="doc-name">${t?.name || 'Documento'}</div><div class="doc-date">${d.date ? 'Ingreso: ' + fmtDate(d.date) : ''}${d.exp ? ' · Vence: ' + fmtDate(d.exp) : ''}${days !== null ? ' (' + days + ' días)' : ''}${d.notes ? ' · ' + d.notes : ''}</div></div>${statusPill(st)}<div class="doc-actions"><button class="btn btn-sm" onclick="openModal('editDoc',${s.id},${d.id})">Editar</button><button class="btn btn-sm btn-danger" onclick="deleteDoc(${s.id},${d.id})">✕</button></div></div>`;
+      }).join('') : '<div class="empty" style="padding:1rem">Sin documentos registrados</div>'}</div>
+    </div>`;
+}
+
+// ── ALERTAS ───────────────────────────────────────────────
+function renderAlerts() {
+  let rows = [];
+  staff.forEach(s => {
+    const park = getPark(s.parkId);
+    getMissing(s).forEach(t => rows.push({ type: 'miss', staffName: s.name, docName: t.name, exp: null, parkName: park?.name || '', staffId: s.id }));
+    s.docs.forEach(d => { const st = getDocStatus(d); if (st !== 'ok') { const t = getDocType(d.typeId); rows.push({ type: st, staffName: s.name, docName: t?.name || 'Doc', exp: d.exp, parkName: park?.name || '', staffId: s.id }); } });
+  });
+  const filtered = rows.filter(r => currentAlertTab === 'miss' ? r.type === 'miss' : r.type === 'warn');
+  document.getElementById('alertList').innerHTML = filtered.length
+    ? filtered.map(r => `<div class="alert-row alert-${r.type === 'miss' ? 'miss' : 'warn'}" onclick="goToStaff(${r.staffId})"><span>${r.type === 'miss' ? '⚠' : '⏰'}</span><div style="flex:1"><div style="font-size:13px;font-weight:500">${r.staffName}</div><div style="font-size:12px;color:var(--text3)">${r.docName}${r.parkName ? ' · ' + r.parkName : ''}${r.exp ? ' · Vence ' + fmtDate(r.exp) : ''}</div></div><span style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace">Ver →</span></div>`).join('')
+    : '<div class="empty"><div class="empty-icon">✓</div>Sin alertas en esta categoría</div>';
+}
+function switchAlertTab(tab, btn) { currentAlertTab = tab; document.querySelectorAll('#page-alertas .tab').forEach(b => b.classList.remove('on')); btn.classList.add('on'); renderAlerts(); }
+
+// ── PARQUES ───────────────────────────────────────────────
+function renderParks() {
+  document.getElementById('parkList').innerHTML = parks.length ? parks.map(p => {
+    const cnt = staff.filter(s => s.parkId === p.id).length;
+    return `<div class="park-card"><div class="park-big-emoji">${p.emoji}</div><div class="park-card-info"><div class="park-card-name">${p.name}</div><div class="park-card-sub">${p.city || 'Sin ciudad'} · ${cnt} trabajador${cnt !== 1 ? 'es' : ''}</div></div><div class="park-dot" style="background:${p.color || '#888'}"></div><button class="btn btn-sm" onclick="openModal('editPark',${p.id})">Editar</button><button class="btn btn-sm btn-danger" onclick="deletePark(${p.id})">✕</button></div>`;
+  }).join('') : '<div class="empty"><div class="empty-icon">◫</div>Sin parques. Agrega el primero.</div>';
+}
+
+// ── DOC TYPES ─────────────────────────────────────────────
+function renderDocTypes() {
+  document.getElementById('docTypeList').innerHTML = docTypes.length ? docTypes.map(t => `
+    <div class="doctype-row"><span style="font-size:18px">${t.icon}</span><div style="flex:1"><div style="font-size:13px;font-weight:500">${t.name}</div><div style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace">${t.hasExpiry ? 'tiene vencimiento' : 'sin vencimiento'}</div></div>
+    <div style="display:flex;align-items:center;gap:8px"><label class="toggle"><input type="checkbox" ${t.required ? 'checked' : ''} onchange="toggleRequired(${t.id},this.checked)"><span class="toggle-slider"></span></label><span style="font-size:12px;color:${t.required ? 'var(--accent)' : 'var(--text3)'}">${t.required ? 'Obligatorio' : 'Opcional'}</span></div>
+    <div style="display:flex;gap:6px;margin-left:10px"><button class="btn btn-sm" onclick="openModal('editDocType',${t.id})">Editar</button><button class="btn btn-sm btn-danger" onclick="deleteDocType(${t.id})">✕</button></div></div>`).join('')
+    : '<div class="empty">Sin tipos. Agrega el primero.</div>';
+}
+function toggleRequired(id, val) { const t = docTypes.find(x => x.id === id); if (t) { t.required = val; saveToSheets(); renderDocTypes(); } }
+function deleteDocType(id) { if (!confirm('¿Eliminar tipo? Los docs registrados no se borran.')) return; docTypes = docTypes.filter(t => t.id !== id); saveToSheets(); renderDocTypes(); }
+
+// ── MODALS ────────────────────────────────────────────────
+function openModal(type, id1, id2) {
+  const mc = document.getElementById('modalContainer');
+  const iconBtns = () => ICONS.map(ic => `<button type="button" class="btn btn-sm" style="font-size:17px;padding:5px 8px" onclick="selectIcon('${ic}',this)">${ic}</button>`).join('');
+  const colorBtns = (cur) => PARK_COLORS.map(c => `<div class="color-swatch${c === cur ? ' selected' : ''}" style="background:${c}" onclick="selectColor('${c}',this)"></div>`).join('');
+  const parkOpts = (cur) => parks.map(p => `<option value="${p.id}"${p.id === cur ? ' selected' : ''}>${p.emoji} ${p.name}</option>`).join('');
+  const typeOpts = (cur) => docTypes.map(t => `<option value="${t.id}"${t.id === cur ? ' selected' : ''}>${t.icon} ${t.name}</option>`).join('');
+  const emojiPicker = () => PARK_EMOJIS.map(e => `<button type="button" class="btn btn-sm" style="font-size:17px;padding:5px 8px" onclick="document.getElementById('m_pemoji').value='${e}'">${e}</button>`).join('');
+
+  if (type === 'addStaff') {
+    const defPark = id1 ? parseInt(id1) : null;
+    mc.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <div class="modal-title">Agregar Trabajador</div>
+      <div class="form-grid"><div class="form-row"><label>Nombre completo *</label><input id="m_name" placeholder="Juan Pérez"></div><div class="form-row"><label>Cargo *</label><input id="m_role" placeholder="Instructor"></div></div>
+      <div class="form-row"><label>Parque / Local *</label><select id="m_park"><option value="">Seleccionar parque...</option>${parkOpts(defPark)}</select></div>
+      <div class="form-grid"><div class="form-row"><label>Email</label><input id="m_email" type="email" placeholder="juan@outlife.cl"></div><div class="form-row"><label>Teléfono</label><input id="m_phone" placeholder="+56 9..."></div></div>
+      <div class="info-box" style="margin-top:.5rem"><div style="margin-bottom:6px">★ Se marcarán como faltantes al ingresar:</div><div style="display:flex;flex-wrap:wrap;gap:4px">${docTypes.filter(t => t.required).map(t => `<span class="pill pill-miss">${t.icon} ${t.name}</span>`).join('') || '<span style="color:var(--text3)">Ninguno configurado</span>'}</div></div>
+      <div class="modal-actions-row"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-accent" onclick="addStaff()">Agregar trabajador</button></div>
+    </div></div>`;
+  }
+  else if (type === 'editStaff') {
+    const s = staff.find(x => x.id === id1);
+    mc.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <div class="modal-title">Editar Trabajador</div>
+      <div class="form-grid"><div class="form-row"><label>Nombre</label><input id="m_name" value="${s.name}"></div><div class="form-row"><label>Cargo</label><input id="m_role" value="${s.role}"></div></div>
+      <div class="form-row"><label>Parque / Local</label><select id="m_park">${parkOpts(s.parkId)}</select></div>
+      <div class="form-grid"><div class="form-row"><label>Email</label><input id="m_email" type="email" value="${s.email || ''}"></div><div class="form-row"><label>Teléfono</label><input id="m_phone" value="${s.phone || ''}"></div></div>
+      <div class="modal-actions-row"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-accent" onclick="saveEditStaff(${id1})">Guardar</button></div>
+    </div></div>`;
+  }
+  else if (type === 'addDoc') {
+    const staffOpts = staff.map(s => `<option value="${s.id}"${s.id === id1 ? ' selected' : ''}>${s.name} — ${getPark(s.parkId)?.name || '?'}</option>`).join('');
+    mc.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <div class="modal-title">Registrar Documento</div>
+      <div class="form-row"><label>Trabajador</label><select id="m_staff">${staffOpts}</select></div>
+      <div class="form-row"><label>Tipo de documento</label><select id="m_type" onchange="checkExpiry()">${typeOpts(id2)}</select></div>
+      <div class="form-grid"><div class="form-row"><label>Fecha de ingreso</label><input id="m_date" type="date"></div><div class="form-row" id="expiryRow"><label>Vencimiento</label><input id="m_exp" type="date"></div></div>
+      <div class="form-row"><label>Notas</label><textarea id="m_notes" placeholder="Observaciones..."></textarea></div>
+      <div class="modal-actions-row"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-accent" onclick="addDoc()">Registrar</button></div>
+    </div></div>`;
+    document.getElementById('m_date').valueAsDate = new Date(); checkExpiry();
+  }
+  else if (type === 'editDoc') {
+    const s = staff.find(x => x.id === id1); const d = s.docs.find(x => x.id === id2);
+    mc.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <div class="modal-title">Editar Documento</div>
+      <div class="form-row"><label>Tipo</label><select id="m_type">${typeOpts(d.typeId)}</select></div>
+      <div class="form-grid"><div class="form-row"><label>Fecha de ingreso</label><input id="m_date" type="date" value="${d.date || ''}"></div><div class="form-row"><label>Vencimiento</label><input id="m_exp" type="date" value="${d.exp || ''}"></div></div>
+      <div class="form-row"><label>Notas</label><textarea id="m_notes">${d.notes || ''}</textarea></div>
+      <div class="modal-actions-row"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-accent" onclick="saveEditDoc(${id1},${id2})">Guardar</button></div>
+    </div></div>`;
+  }
+  else if (type === 'addPark') {
+    mc.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <div class="modal-title">Nuevo Parque</div>
+      <div class="form-grid"><div class="form-row"><label>Nombre *</label><input id="m_pname" placeholder="Ej: Parque Arauco"></div><div class="form-row"><label>Ciudad</label><input id="m_pcity" placeholder="Ej: Santiago"></div></div>
+      <div class="form-row"><label>Ícono</label><input id="m_pemoji" value="🏔" style="width:60px;font-size:20px;text-align:center;margin-bottom:8px"><div style="display:flex;flex-wrap:wrap;gap:5px">${emojiPicker()}</div></div>
+      <div class="form-row"><label>Color identificador</label><div class="color-picker-row">${colorBtns(PARK_COLORS[0])}</div><input type="hidden" id="m_pcolor" value="${PARK_COLORS[0]}"></div>
+      <div class="modal-actions-row"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-accent" onclick="addPark()">Agregar parque</button></div>
+    </div></div>`;
+  }
+  else if (type === 'editPark') {
+    const p = parks.find(x => x.id === id1);
+    mc.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <div class="modal-title">Editar Parque</div>
+      <div class="form-grid"><div class="form-row"><label>Nombre</label><input id="m_pname" value="${p.name}"></div><div class="form-row"><label>Ciudad</label><input id="m_pcity" value="${p.city || ''}"></div></div>
+      <div class="form-row"><label>Ícono</label><input id="m_pemoji" value="${p.emoji}" style="width:60px;font-size:20px;text-align:center;margin-bottom:8px"><div style="display:flex;flex-wrap:wrap;gap:5px">${emojiPicker()}</div></div>
+      <div class="form-row"><label>Color</label><div class="color-picker-row">${colorBtns(p.color)}</div><input type="hidden" id="m_pcolor" value="${p.color || PARK_COLORS[0]}"></div>
+      <div class="modal-actions-row"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-accent" onclick="saveEditPark(${id1})">Guardar</button></div>
+    </div></div>`;
+  }
+  else if (type === 'addDocType') {
+    mc.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <div class="modal-title">Nuevo Tipo de Documento</div>
+      <div class="form-row"><label>Nombre *</label><input id="m_dtname" placeholder="Ej: Licencia de conducir"></div>
+      <div class="form-row"><label>Ícono</label><input id="m_icon" value="📄" style="width:60px;font-size:18px;text-align:center;margin-bottom:8px"><div style="display:flex;flex-wrap:wrap;gap:4px">${iconBtns()}</div></div>
+      <div class="form-row" style="display:flex;gap:1.5rem;margin-top:6px"><div class="toggle-wrap"><label class="toggle"><input type="checkbox" id="m_required" checked><span class="toggle-slider"></span></label><span style="font-size:13px">Obligatorio</span></div><div class="toggle-wrap"><label class="toggle"><input type="checkbox" id="m_hasExpiry"><span class="toggle-slider"></span></label><span style="font-size:13px">Tiene vencimiento</span></div></div>
+      <div class="modal-actions-row"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-accent" onclick="addDocType()">Agregar</button></div>
+    </div></div>`;
+  }
+  else if (type === 'editDocType') {
+    const t = docTypes.find(x => x.id === id1);
+    mc.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <div class="modal-title">Editar Tipo de Documento</div>
+      <div class="form-row"><label>Nombre</label><input id="m_dtname" value="${t.name}"></div>
+      <div class="form-row"><label>Ícono</label><input id="m_icon" value="${t.icon}" style="width:60px;font-size:18px;text-align:center;margin-bottom:8px"><div style="display:flex;flex-wrap:wrap;gap:4px">${iconBtns()}</div></div>
+      <div class="form-row" style="display:flex;gap:1.5rem;margin-top:6px"><div class="toggle-wrap"><label class="toggle"><input type="checkbox" id="m_required" ${t.required ? 'checked' : ''}><span class="toggle-slider"></span></label><span style="font-size:13px">Obligatorio</span></div><div class="toggle-wrap"><label class="toggle"><input type="checkbox" id="m_hasExpiry" ${t.hasExpiry ? 'checked' : ''}><span class="toggle-slider"></span></label><span style="font-size:13px">Tiene vencimiento</span></div></div>
+      <div class="modal-actions-row"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn btn-accent" onclick="saveEditDocType(${id1})">Guardar</button></div>
+    </div></div>`;
+  }
+}
+
+function closeModal() { document.getElementById('modalContainer').innerHTML = ''; }
+function selectIcon(ic, btn) { document.getElementById('m_icon').value = ic; document.querySelectorAll('#modalContainer .btn-sm').forEach(b => b.style.outline = 'none'); btn.style.outline = '2px solid var(--accent)'; }
+function selectColor(c, el) { document.getElementById('m_pcolor').value = c; document.querySelectorAll('.color-swatch').forEach(x => x.classList.remove('selected')); el.classList.add('selected'); }
+function checkExpiry() { const sel = document.getElementById('m_type'); if (!sel) return; const t = docTypes.find(x => x.id === parseInt(sel.value)); const row = document.getElementById('expiryRow'); if (row) row.style.opacity = t?.hasExpiry ? '1' : '0.4'; }
+
+// ── CRUD ──────────────────────────────────────────────────
+function addStaff() {
+  const name = document.getElementById('m_name').value.trim();
+  const role = document.getElementById('m_role').value.trim();
+  const parkId = parseInt(document.getElementById('m_park').value) || null;
+  if (!name || !role || !parkId) { alert('Nombre, cargo y parque son obligatorios.'); return; }
+  staff.push({ id: nextId(staff), name, role, parkId, email: document.getElementById('m_email').value.trim(), phone: document.getElementById('m_phone').value.trim(), docs: [] });
+  saveToSheets(); closeModal(); selectedStaffId = staff[staff.length - 1].id; populateParkFilter(); renderPersonal(); renderDashboard();
+}
+function saveEditStaff(id) {
+  const s = staff.find(x => x.id === id);
+  s.name = document.getElementById('m_name').value.trim() || s.name;
+  s.role = document.getElementById('m_role').value.trim() || s.role;
+  s.parkId = parseInt(document.getElementById('m_park').value) || s.parkId;
+  s.email = document.getElementById('m_email').value.trim();
+  s.phone = document.getElementById('m_phone').value.trim();
+  saveToSheets(); closeModal(); renderPersonal(); renderDashboard();
+}
+function deleteStaff(id) {
+  if (!confirm('¿Eliminar trabajador y todos sus documentos?')) return;
+  staff = staff.filter(s => s.id !== id); selectedStaffId = null;
+  saveToSheets(); renderPersonal(); renderDashboard();
+}
+function addDoc() {
+  const sId = parseInt(document.getElementById('m_staff').value);
+  const tId = parseInt(document.getElementById('m_type').value);
+  const s = staff.find(x => x.id === sId); if (!s) return;
+  const allIds = staff.flatMap(x => x.docs.map(d => d.id));
+  s.docs.push({ id: allIds.length ? Math.max(...allIds) + 1 : 1, typeId: tId, date: document.getElementById('m_date').value, exp: document.getElementById('m_exp').value || null, notes: document.getElementById('m_notes').value.trim() });
+  saveToSheets(); closeModal(); if (selectedStaffId === sId) renderDetail(); renderPersonal(); renderDashboard();
+}
+function saveEditDoc(sId, dId) {
+  const s = staff.find(x => x.id === sId); const d = s.docs.find(x => x.id === dId);
+  d.typeId = parseInt(document.getElementById('m_type').value);
+  d.date = document.getElementById('m_date').value;
+  d.exp = document.getElementById('m_exp').value || null;
+  d.notes = document.getElementById('m_notes').value.trim();
+  saveToSheets(); closeModal(); renderDetail(); renderPersonal(); renderDashboard();
+}
+function deleteDoc(sId, dId) {
+  if (!confirm('¿Eliminar documento?')) return;
+  const s = staff.find(x => x.id === sId); s.docs = s.docs.filter(d => d.id !== dId);
+  saveToSheets(); renderDetail(); renderPersonal(); renderDashboard();
+}
+function addPark() {
+  const name = document.getElementById('m_pname').value.trim();
+  if (!name) { alert('El nombre del parque es obligatorio.'); return; }
+  parks.push({ id: nextId(parks), name, city: document.getElementById('m_pcity').value.trim(), emoji: document.getElementById('m_pemoji').value || '🏔', color: document.getElementById('m_pcolor').value });
+  saveToSheets(); closeModal(); renderParks(); renderDashboard();
+}
+function saveEditPark(id) {
+  const p = parks.find(x => x.id === id);
+  p.name = document.getElementById('m_pname').value.trim() || p.name;
+  p.city = document.getElementById('m_pcity').value.trim();
+  p.emoji = document.getElementById('m_pemoji').value || p.emoji;
+  p.color = document.getElementById('m_pcolor').value || p.color;
+  saveToSheets(); closeModal(); renderParks(); renderDashboard(); renderPersonal();
+}
+function deletePark(id) {
+  const cnt = staff.filter(s => s.parkId === id).length;
+  if (!confirm(`¿Eliminar parque?${cnt > 0 ? ` Hay ${cnt} trabajadores asignados — quedarán sin parque.` : ''}`)) return;
+  parks = parks.filter(p => p.id !== id);
+  saveToSheets(); renderParks(); renderDashboard();
+}
+function addDocType() {
+  const name = document.getElementById('m_dtname').value.trim();
+  if (!name) { alert('El nombre es obligatorio.'); return; }
+  docTypes.push({ id: nextId(docTypes), name, icon: document.getElementById('m_icon').value || '📄', required: document.getElementById('m_required').checked, hasExpiry: document.getElementById('m_hasExpiry').checked });
+  saveToSheets(); closeModal(); renderDocTypes();
+}
+function saveEditDocType(id) {
+  const t = docTypes.find(x => x.id === id);
+  t.name = document.getElementById('m_dtname').value.trim() || t.name;
+  t.icon = document.getElementById('m_icon').value || t.icon;
+  t.required = document.getElementById('m_required').checked;
+  t.hasExpiry = document.getElementById('m_hasExpiry').checked;
+  saveToSheets(); closeModal(); renderDocTypes();
+}
+
+// ── INIT ──────────────────────────────────────────────────
+(async () => {
+  await loadFromSheets(false);
+  document.getElementById('loadingScreen').classList.add('hidden');
+  document.getElementById('appShell').classList.remove('hidden');
+  renderDashboard();
+})();
+</script>
+</body>
+</html>
